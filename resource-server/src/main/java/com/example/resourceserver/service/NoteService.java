@@ -18,15 +18,14 @@ public class NoteService {
 
     public List<Note> getNotesForUser(String userId) {
         List<Note> notes = noteRepository.findByOwnerId(userId);
-        
-        // provision default note if new user has no notes yet
+
+        // default note if new user has no notes yet
         if (notes.isEmpty()) {
             Note welcomeNote = new Note(
-                "Welcome to Secure Notes!",
-                "Your workspace was automatically initialized for owner ID: " + userId + ". " +
-                "This note confirms successful OAuth 2.0 PKCE authentication and JWT 'sub' claim validation.",
-                userId
-            );
+                    "Welcome to Secure Notes!",
+                    "Your workspace was automatically initialized for owner ID: " + userId + ". " +
+                            "This note confirms successful OAuth 2.0 PKCE authentication and JWT 'sub' claim validation.",
+                    userId);
             Note saved = noteRepository.save(welcomeNote);
             return List.of(saved);
         }

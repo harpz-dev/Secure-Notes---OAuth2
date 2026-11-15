@@ -1,12 +1,12 @@
 #!/bin/bash
 set -e
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'EOSQL'
     CREATE DATABASE auth_db;
     CREATE DATABASE notes_db;
 EOSQL
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "auth_db" <<-EOSQL
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "auth_db" <<'EOSQL'
     CREATE TABLE users (
         id VARCHAR(255) PRIMARY KEY,
         username VARCHAR(100) NOT NULL UNIQUE,
@@ -16,11 +16,11 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "auth_db" <<-EOSQL
     );
 
     INSERT INTO users (id, username, email, password_hash, enabled) VALUES
-    ('alice-123', 'alice', 'alice@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.85WGcK.7c86gB1t1p96/a', TRUE),
-    ('bob-456', 'bob', 'bob@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.85WGcK.7c86gB1t1p96/a', TRUE);
+    ('alice-123', 'alice', 'alice@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.Nxfws1x8wbEqDSJBTvgUrQUcVct74DG', TRUE),
+    ('bob-456', 'bob', 'bob@example.com', '$2a$10$8.UnVuG9HHgffUDAlk8qfOZ0tAJlnRgAfJCXnuKNRc00PBwIF/V/q', TRUE);
 EOSQL
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "notes_db" <<-EOSQL
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "notes_db" <<'EOSQL'
     CREATE TABLE notes (
         id BIGSERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
