@@ -31,7 +31,7 @@ The diagram below illustrates the 12-step authentication, authorization, token e
 1. **User Initiates Login**: User clicks **Launch OAuth Login** in React SPA (`http://localhost:5173`).
 2. **PKCE Challenge Generation**: React generates a 128-byte `code_verifier`, hashes it with SHA-256 (`code_challenge`), and redirects the browser to `GET http://localhost:9000/oauth2/authorize?response_type=code&client_id=secure-notes-client&code_challenge=...&code_challenge_method=S256&scope=notes.read%20notes.write`.
 3. **Authentication**: Spring Authorization Server presents the `/login` form. The user submits credentials (`alice` / `password123`), which are checked against BCrypt hashes stored in `auth_db`.
-4. **User Consent**: The Authorization Server presents the consent page requesting `notes.read` and `notes.write` permissions.
+4. **User Consent**: The Authorization Server presents the consent page requesting `notes.read`, `notes.write` and `notes.delete` permissions.
 5. **Authorization Code Issued**: Upon user approval, the Authorization Server redirects the browser to `http://localhost:5173/callback?code=AUTHORIZATION_CODE`.
 6. **Token Exchange (PKCE Verification)**: React sends a background `POST http://localhost:9000/oauth2/token` carrying the `code` and the original `code_verifier`.
 7. **JWT Issuance**: The Authorization Server verifies `BASE64URL(SHA256(code_verifier)) == code_challenge`. If valid, it returns an **RS256 JWT Access Token**.
