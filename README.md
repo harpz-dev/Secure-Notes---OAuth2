@@ -50,7 +50,7 @@ The diagram below illustrates the 12-step authentication, authorization, token e
 - **Database Isolation**: `auth_db` (users, passwords) and `notes_db` (resources, notes) are completely separated.
 - **BCrypt Hashing**: Password hashes are salted using 10 log rounds (`$2a$10$...`) with custom salt protection per user.
 - **Dual-Layer Access Control**:
-  - **Scope-based**: Checks _what operations_ the client is granted (`notes.read`, `notes.write`).
+  - **Scope-based**: Checks _what operations_ the client is granted (`notes.read`, `notes.write`, `notes.delete`).
   - **Resource Ownership**: Checks _which specific records_ the user owns (`sub == owner_id`).
 
 ---
