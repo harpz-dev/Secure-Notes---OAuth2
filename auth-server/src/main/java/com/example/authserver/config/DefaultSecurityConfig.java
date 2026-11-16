@@ -23,27 +23,25 @@ public class DefaultSecurityConfig {
     @Order(2)
     public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(Customizer.withDefaults())
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/register"))
-            .authorizeHttpRequests((authorize) -> authorize
-                .requestMatchers("/api/auth/register").permitAll()
-                .anyRequest().authenticated()
-            )
-            .formLogin(Customizer.withDefaults())
-            .logout(logout -> logout
-                .logoutSuccessUrl("http://localhost:5173/")
-                .invalidateHttpSession(true)
-                .clearAuthentication(true)
-                .deleteCookies("JSESSIONID")
-                .permitAll()
-            );
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/register"))
+                .authorizeHttpRequests((authorize) -> authorize
+                        .requestMatchers("/api/auth/register").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(Customizer.withDefaults())
+                .logout(logout -> logout
+                        .logoutSuccessUrl("http://localhost:5173/")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll());
 
         return http.build();
     }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // Explicitly set cost factor to 12 (4,096 iterations)
+        // set cost factor/rounds to 12 (for modern security)
         return new BCryptPasswordEncoder(12);
     }
 

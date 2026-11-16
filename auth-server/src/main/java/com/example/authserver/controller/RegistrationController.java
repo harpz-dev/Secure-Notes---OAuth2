@@ -25,7 +25,7 @@ public class RegistrationController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody RegistrationRequest request) {
         if (request.username() == null || request.username().isBlank() ||
-            request.password() == null || request.password().isBlank()) {
+                request.password() == null || request.password().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Username and password are required."));
         }
 
@@ -33,15 +33,15 @@ public class RegistrationController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Username is already taken."));
         }
 
-        String email = (request.email() != null && !request.email().isBlank()) 
-                ? request.email() 
+        String email = (request.email() != null && !request.email().isBlank())
+                ? request.email()
                 : request.username().toLowerCase() + "@example.com";
 
         if (userRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Email is already registered."));
         }
 
-        // Generate stable unique user ID (e.g. usr_12345678)
+        // generate stable unique user ID (e.g. usr_12345678)
         String userId = "usr_" + UUID.randomUUID().toString().substring(0, 8);
         String encodedPassword = passwordEncoder.encode(request.password());
 
@@ -51,9 +51,9 @@ public class RegistrationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "User registered successfully!",
                 "userId", userId,
-                "username", request.username()
-        ));
+                "username", request.username()));
     }
 
-    public record RegistrationRequest(String username, String email, String password) {}
+    public record RegistrationRequest(String username, String email, String password) {
+    }
 }
