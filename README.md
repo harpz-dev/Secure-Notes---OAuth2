@@ -1,4 +1,4 @@
-# 🔐 Secure Notes Application — OAuth 2.0 PKCE Architecture & Setup Guide
+# Secure Notes Application — OAuth 2.0 PKCE Architecture & Setup Guide
 
 This repository contains a decoupled, enterprise-grade architecture for a **Secure Notes Application** implementing **OAuth 2.0 Authorization Code Grant with PKCE (Proof Key for Code Exchange)**.
 
