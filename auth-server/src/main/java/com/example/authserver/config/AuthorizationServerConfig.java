@@ -36,7 +36,8 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.UUID;
 
-// resource used (spring docs): https://docs.spring.io/spring-security/reference/servlet/oauth2/authorization-server/getting-started.html
+// config code for OAuth is based on spring docs: https://docs.spring.io/spring-security/reference/servlet/oauth2/authorization-server/getting-started.html
+
 @Configuration
 public class AuthorizationServerConfig {
 
@@ -63,7 +64,7 @@ public class AuthorizationServerConfig {
     public RegisteredClientRepository registeredClientRepository() {
         RegisteredClient registeredClient = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("secure-notes-client")
-                // public react SPA client (no client secret)
+                // public SPA client (no client secret)
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
