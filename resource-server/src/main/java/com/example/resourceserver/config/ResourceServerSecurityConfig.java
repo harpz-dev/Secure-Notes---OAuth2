@@ -22,14 +22,17 @@ public class ResourceServerSecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/notes/**").hasAuthority("SCOPE_notes.read")
-                        .requestMatchers(HttpMethod.POST, "/api/notes").hasAuthority("SCOPE_notes.write")
-                        .requestMatchers(HttpMethod.DELETE, "/api/notes/**").hasAuthority("SCOPE_notes.delete")
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+            .cors(Customizer.withDefaults())
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(authorize -> authorize
+                // Scope-based HTTP authorization rules
+                .requestMatchers(HttpMethod.GET, "/api/notes/**").hasAuthority("SCOPE_notes.read")
+                .requestMatchers(HttpMethod.POST, "/api/notes").hasAuthority("SCOPE_notes.write")
+                .requestMatchers(HttpMethod.PUT, "/api/notes/**").hasAuthority("SCOPE_notes.write")
+                .requestMatchers(HttpMethod.DELETE, "/api/notes/**").hasAuthority("SCOPE_notes.delete")
+                .anyRequest().authenticated()
+            )
+            .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 
         return http.build();
     }

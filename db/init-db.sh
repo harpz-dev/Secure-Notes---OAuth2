@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'EOSQL'
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
     CREATE DATABASE auth_db;
     CREATE DATABASE notes_db;
 EOSQL
@@ -16,8 +16,8 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "auth_db" <<'EOSQL'
     );
 
     INSERT INTO users (id, username, email, password_hash, enabled) VALUES
-    ('alice-123', 'alice', 'alice@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.Nxfws1x8wbEqDSJBTvgUrQUcVct74DG', TRUE),
-    ('bob-456', 'bob', 'bob@example.com', '$2a$10$8.UnVuG9HHgffUDAlk8qfOZ0tAJlnRgAfJCXnuKNRc00PBwIF/V/q', TRUE);
+    ('alice-123', 'alice', 'alice@example.com', '$2b$12$m/x6cdI//9xD58N542jWZ.kDyZOyKbnfUbk1uOvxXWzvXCJ6LsRmu', TRUE),
+    ('bob-456', 'bob', 'bob@example.com', '$2b$12$bJGnPqv2191f8yTbtdxdDujIlUswJUvYXmlRMrr8btV1uBee6CoKu', TRUE);
 EOSQL
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "notes_db" <<'EOSQL'

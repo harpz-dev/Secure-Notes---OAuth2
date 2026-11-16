@@ -42,6 +42,14 @@ public class NoteController {
         return noteService.createNote(request.title(), request.content(), currentUserId);
     }
 
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('SCOPE_notes.write')")
+    public Note updateNote(@PathVariable Long id, @RequestBody NoteRequest request, @AuthenticationPrincipal Jwt jwt) {
+        String currentUserId = jwt.getSubject();
+        return noteService.updateNoteForUser(id, request.title(), request.content(), currentUserId);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('SCOPE_notes.delete')")

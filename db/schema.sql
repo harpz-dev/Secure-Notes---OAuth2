@@ -17,10 +17,10 @@ CREATE TABLE users (
     enabled BOOLEAN DEFAULT TRUE
 );
 
--- Seed Alice and Bob with BCrypt hashed passwords ("password123")
+-- Seed Alice and Bob with 12-round BCrypt hashed passwords ("password123")
 INSERT INTO users (id, username, email, password_hash, enabled) VALUES
-('alice-123', 'alice', 'alice@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.85WGcK.7c86gB1t1p96/a', TRUE),
-('bob-456', 'bob', 'bob@example.com', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.85WGcK.7c86gB1t1p96/a', TRUE);
+('alice-123', 'alice', 'alice@example.com', '$2b$12$m/x6cdI//9xD58N542jWZ.kDyZOyKbnfUbk1uOvxXWzvXCJ6LsRmu', TRUE),
+('bob-456', 'bob', 'bob@example.com', '$2b$12$bJGnPqv2191f8yTbtdxdDujIlUswJUvYXmlRMrr8btV1uBee6CoKu', TRUE);
 
 
 -- -----------------------------------------------------------------------------

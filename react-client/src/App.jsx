@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { handleCallback, parseJwt, fetchUserNotes } from './authService';
+import { handleCallback, parseJwt, fetchUserNotes, logout } from './authService';
 import Navbar from './components/Navbar';
 import AuthForms from './components/AuthForms';
 import TokenInspector from './components/TokenInspector';
@@ -47,6 +47,7 @@ export default function App() {
         setNotes([]);
         setError(null);
         setSuccessMsg(null);
+        logout();
     };
 
     return (

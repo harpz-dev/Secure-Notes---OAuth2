@@ -4,7 +4,7 @@ const AUTH_SERVER_URL = 'http://localhost:9000';
 const RESOURCE_SERVER_URL = 'http://localhost:8080';
 const CLIENT_ID = 'secure-notes-client';
 const REDIRECT_URI = 'http://localhost:5173/callback';
-const SCOPE = 'openid notes.read notes.write'; // Excludes notes.delete for testing Scope limits
+const SCOPE = 'openid notes.read notes.write notes.delete';
 
 export async function registerUser(username, email, password) {
     const response = await fetch(`${AUTH_SERVER_URL}/api/auth/register`, {
@@ -107,6 +107,24 @@ export async function createNote(accessToken, title, content) {
         },
         body: JSON.stringify({ title, content })
     });
+    if (!response.ok) {
+        throw new Error(`Creation failed with HTTP ${response.status}`);
+    }
+    return await response.json();
+}
+
+export async function updateNote(accessToken, noteId, title, content) {
+    const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
+        method: 'PUT',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ title, content })
+    });
+    if (!response.ok) {
+        throw new Error(`Update failed with HTTP ${response.status}`);
+    }
     return await response.json();
 }
 
@@ -120,4 +138,10 @@ export async function deleteNote(accessToken, noteId) {
     if (!response.ok) {
         throw new Error(`Deletion failed with HTTP ${response.status}`);
     }
+}
+
+export function logout() {
+    sessionStorage.clear();
+    // Redirect to Spring Authorization Server logout to destroy JSESSIONID SSO session
+    window.location.href = `${AUTH_SERVER_URL}/logout`;
 }
