@@ -23,7 +23,8 @@ The system strictly decouples **Authentication** (Authorization Server) from **R
 
 The diagram below illustrates the 12-step authentication, authorization, token exchange, and protected API call sequence:
 
-![PKCE Sequence Diagram](pkce-sequence-diagram.png)
+![PKCE Sequence Diagram]<img width="2048" height="1532" alt="image" src="https://github.com/user-attachments/assets/3054ccd5-0d2a-432c-bb0f-e1ce1c697623" />
+
 
 ### Step-by-Step Flow Breakdown
 
