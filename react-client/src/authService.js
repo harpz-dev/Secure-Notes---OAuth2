@@ -1,10 +1,11 @@
 import { generateRandomString, generateCodeChallenge } from "./pkce";
+import { encryptNote, decryptNote } from "./cryptoService";
 
 const AUTH_SERVER_URL = "http://localhost:9000";
 const RESOURCE_SERVER_URL = "http://localhost:8080";
 const CLIENT_ID = "secure-notes-client";
 const REDIRECT_URI = "http://localhost:5173/callback";
-const SCOPE = "openid notes.read notes.write notes.delete";
+const SCOPE = "openid notes.read notes.write notes.delete notes.key";
 
 export async function registerUser(username, email, password) {
   const response = await fetch(`${AUTH_SERVER_URL}/api/auth/register`, {
@@ -90,7 +91,7 @@ export function parseJwt(token) {
   }
 }
 
-export async function fetchUserNotes(accessToken) {
+export async function fetchUserNotes(accessToken, encryptionKey) {
   const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -100,36 +101,63 @@ export async function fetchUserNotes(accessToken) {
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} ${response.statusText}`);
   }
-  return await response.json();
+
+  const encryptedNotes = await response.json();
+
+  return Promise.all(
+    encryptedNotes.map(async (note) => {
+      const decryptedData = await decryptNote(note, encryptionKey);
+
+      return {
+        ...note,
+        title: decryptedData.title,
+        content: decryptedData.content,
+      };
+    }),
+  );
 }
 
-export async function createNote(accessToken, title, content) {
+export async function createNote(accessToken, title, content, encryptionKey) {
+  const encryptedNote = await encryptNote({ title, content }, encryptionKey);
+
   const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ title, content }),
+    body: JSON.stringify(encryptedNote),
   });
+
   if (!response.ok) {
     throw new Error(`Creation failed with HTTP ${response.status}`);
   }
+
   return await response.json();
 }
 
-export async function updateNote(accessToken, noteId, title, content) {
+export async function updateNote(
+  accessToken,
+  noteId,
+  title,
+  content,
+  encryptionKey,
+) {
+  const encryptedNote = await encryptNote({ title, content }, encryptionKey);
+
   const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
     method: "PUT",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ title, content }),
+    body: JSON.stringify(encryptedNote),
   });
+
   if (!response.ok) {
     throw new Error(`Update failed with HTTP ${response.status}`);
   }
+
   return await response.json();
 }
 
@@ -140,6 +168,7 @@ export async function deleteNote(accessToken, noteId) {
       Authorization: `Bearer ${accessToken}`,
     },
   });
+
   if (!response.ok) {
     throw new Error(`Deletion failed with HTTP ${response.status}`);
   }

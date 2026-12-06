@@ -21,6 +21,20 @@ public class DefaultSecurityConfig {
 
     @Bean
     @Order(2)
+    public SecurityFilterChain encryptionKeySecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/api/keys/**")
+                .cors(Customizer.withDefaults())
+                .authorizeHttpRequests(authorize -> authorize
+                        .anyRequest().hasAuthority("SCOPE_notes.key"))
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .jwt(Customizer.withDefaults()));
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(3)
     public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(Customizer.withDefaults())

@@ -81,6 +81,7 @@ public class AuthorizationServerConfig {
                 .scope("notes.read")
                 .scope("notes.write")
                 .scope("notes.delete")
+                .scope("notes.key")
                 .scope(OidcScopes.OPENID)
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true) // PKCE required

@@ -19,19 +19,3 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "auth_db" <<'EOSQL'
     ('alice-123', 'alice', 'alice@example.com', '$2b$12$m/x6cdI//9xD58N542jWZ.kDyZOyKbnfUbk1uOvxXWzvXCJ6LsRmu', TRUE),
     ('bob-456', 'bob', 'bob@example.com', '$2b$12$bJGnPqv2191f8yTbtdxdDujIlUswJUvYXmlRMrr8btV1uBee6CoKu', TRUE);
 EOSQL
-
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "notes_db" <<'EOSQL'
-    CREATE TABLE notes (
-        id BIGSERIAL PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        content TEXT NOT NULL,
-        owner_id VARCHAR(255) NOT NULL,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
-
-    INSERT INTO notes (title, content, owner_id) VALUES
-    ('Alice Cryptanalysis Note', 'RSA private keys must remain secret. OAuth 2.0 uses RS256 token signatures.', 'alice-123'),
-    ('Alice Project Goals', 'Complete Spring Boot and React PKCE integration for Secure Notes App.', 'alice-123'),
-    ('Bob Secret Research', 'Zero-Knowledge Proofs and lattice-based cryptography notes.', 'bob-456');
-EOSQL

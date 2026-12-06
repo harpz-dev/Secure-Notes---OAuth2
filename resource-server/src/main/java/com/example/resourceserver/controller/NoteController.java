@@ -37,17 +37,33 @@ public class NoteController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('SCOPE_notes.write')")
-    public Note createNote(@RequestBody NoteRequest request, @AuthenticationPrincipal Jwt jwt) {
+    public Note createNote(
+            @RequestBody NoteRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
         String currentUserId = jwt.getSubject();
-        return noteService.createNote(request.title(), request.content(), currentUserId);
+
+        return noteService.createNote(
+                request.encryptedData(),
+                request.iv(),
+                currentUserId);
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('SCOPE_notes.write')")
-    public Note updateNote(@PathVariable Long id, @RequestBody NoteRequest request, @AuthenticationPrincipal Jwt jwt) {
+    public Note updateNote(
+            @PathVariable Long id,
+            @RequestBody NoteRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
         String currentUserId = jwt.getSubject();
-        return noteService.updateNoteForUser(id, request.title(), request.content(), currentUserId);
+
+        return noteService.updateNoteForUser(
+                id,
+                request.encryptedData(),
+                request.iv(),
+                currentUserId);
     }
 
     @DeleteMapping("/{id}")
@@ -58,5 +74,6 @@ public class NoteController {
         noteService.deleteNoteForUser(id, currentUserId);
     }
 
-    public record NoteRequest(String title, String content) {}
+    public record NoteRequest(String encryptedData, String iv) {
+    }
 }
