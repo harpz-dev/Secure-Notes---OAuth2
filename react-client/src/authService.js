@@ -111,6 +111,11 @@ export async function fetchUserNotes(accessToken, encryptionKey) {
 
   const encryptedNotes = await response.json();
 
+  // Without the encryption key, return the encrypted notes as they are.
+  if (!encryptionKey) {
+    return encryptedNotes;
+  }
+
   return Promise.all(
     encryptedNotes.map(async (note) => {
       const decryptedData = await decryptNote(note, encryptionKey);

@@ -101,8 +101,40 @@ export default function NoteList({
             </div>
           ) : (
             <div>
-              <h3>{note.title}</h3>
-              <p>{note.content}</p>
+              {encryptionKey ? (
+                <>
+                  <h3>{note.title}</h3>
+                  <p>{note.content}</p>
+                </>
+              ) : (
+                <div>
+                  <h3>Encrypted Note</h3>
+
+                  <p>
+                    <strong>Encrypted Data:</strong>
+                  </p>
+                  <pre
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {note.encryptedData}
+                  </pre>
+
+                  <p>
+                    <strong>Initialization Vector (IV):</strong>
+                  </p>
+                  <pre
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {note.iv}
+                  </pre>
+                </div>
+              )}
 
               <div className="note-footer">
                 <span>
@@ -110,12 +142,14 @@ export default function NoteList({
                 </span>
 
                 <div style={{ display: "flex", gap: "8px" }}>
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => startEditing(note)}
-                  >
-                    Edit
-                  </button>
+                  {encryptionKey && (
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => startEditing(note)}
+                    >
+                      Edit
+                    </button>
+                  )}
 
                   <button
                     className="btn-danger-outline"

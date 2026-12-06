@@ -24,6 +24,7 @@ export default function App() {
   const [notes, setNotes] = useState([]);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
+  const [showPermissions, setShowPermissions] = useState(false);
 
   const retrieveEncryptionKey = async (accessToken) => {
     setKeyLoading(true);
@@ -34,6 +35,7 @@ export default function App() {
       setEncryptionKey(key);
     } catch (err) {
       setKeyError("Encryption key retrieval failed: " + err.message);
+      setEncryptionKey(null);
     } finally {
       setKeyLoading(false);
     }
@@ -60,19 +62,23 @@ export default function App() {
     }
   }, []);
 
-  const loadNotes = () => {
-    if (!token || !encryptionKey) return;
+  const loadNotes = async (accessToken = token, key = encryptionKey) => {
+    if (!accessToken) return;
 
-    fetchUserNotes(token, encryptionKey)
-      .then((data) => setNotes(data))
-      .catch((err) => setError("API Error: " + err.message));
+    try {
+      const data = await fetchUserNotes(accessToken, key);
+      setNotes(data);
+    } catch (err) {
+      setError("API Error: " + err.message);
+    }
   };
 
   useEffect(() => {
-    if (token && encryptionKey) loadNotes();
+    if (token) loadNotes(token, encryptionKey);
   }, [token, encryptionKey]);
 
   const handlePermissionsChanged = async (scopes) => {
+    setShowPermissions(false);
     setToken(null);
     setDecodedToken(null);
     setEncryptionKey(null);
@@ -98,6 +104,7 @@ export default function App() {
     setNotes([]);
     setError(null);
     setSuccessMsg(null);
+    setShowPermissions(false);
     logout();
   };
 
@@ -119,48 +126,57 @@ export default function App() {
         <div>
           <TokenInspector decodedToken={decodedToken} onLogout={handleLogout} />
 
-          <PermissionsPanel
-            onPermissionsChanged={handlePermissionsChanged}
-            onError={setError}
-            onSuccess={setSuccessMsg}
-          />
+          <div style={{ marginBottom: "20px" }}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setShowPermissions((current) => !current)}
+            >
+              {showPermissions ? "Hide Permissions" : "Manage Permissions"}
+            </button>
+          </div>
 
-          {!encryptionKey ? (
-            <div>
-              {keyLoading ? (
-                <p>Loading encryption key...</p>
-              ) : keyError ? (
-                <div className="alert alert-error">
-                  <strong>Error:</strong> {keyError}
-                  <br />
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => retrieveEncryptionKey(token)}
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : (
-                <p>Waiting for encryption key...</p>
-              )}
-            </div>
-          ) : (
-            <>
-              <NoteForm
-                token={token}
-                encryptionKey={encryptionKey}
-                onNoteCreated={loadNotes}
-                onError={setError}
-              />
-              <NoteList
-                notes={notes}
-                token={token}
-                encryptionKey={encryptionKey}
-                onNotesUpdated={loadNotes}
-                onError={setError}
-              />
-            </>
+          {showPermissions && (
+            <PermissionsPanel
+              onPermissionsChanged={handlePermissionsChanged}
+              onError={setError}
+              onSuccess={setSuccessMsg}
+            />
           )}
+
+          {keyLoading && <p>Loading encryption key...</p>}
+
+          {keyError && (
+            <div className="alert alert-error">
+              <strong>Encryption unavailable:</strong> {keyError}
+              <p>
+                Your notes can still be retrieved, but they will be displayed in
+                encrypted form.
+              </p>
+              <button
+                className="btn btn-primary"
+                onClick={() => retrieveEncryptionKey(token)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {encryptionKey && (
+            <NoteForm
+              token={token}
+              encryptionKey={encryptionKey}
+              onNoteCreated={loadNotes}
+              onError={setError}
+            />
+          )}
+
+          <NoteList
+            notes={notes}
+            token={token}
+            encryptionKey={encryptionKey}
+            onNotesUpdated={loadNotes}
+            onError={setError}
+          />
         </div>
       )}
     </div>
