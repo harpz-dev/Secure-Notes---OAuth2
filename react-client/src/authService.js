@@ -1,147 +1,152 @@
-import { generateRandomString, generateCodeChallenge } from './pkce';
+import { generateRandomString, generateCodeChallenge } from "./pkce";
 
-const AUTH_SERVER_URL = 'http://localhost:9000';
-const RESOURCE_SERVER_URL = 'http://localhost:8080';
-const CLIENT_ID = 'secure-notes-client';
-const REDIRECT_URI = 'http://localhost:5173/callback';
-const SCOPE = 'openid notes.read notes.write notes.delete';
+const AUTH_SERVER_URL = "http://localhost:9000";
+const RESOURCE_SERVER_URL = "http://localhost:8080";
+const CLIENT_ID = "secure-notes-client";
+const REDIRECT_URI = "http://localhost:5173/callback";
+const SCOPE = "openid notes.read notes.write notes.delete";
 
 export async function registerUser(username, email, password) {
-    const response = await fetch(`${AUTH_SERVER_URL}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password })
-    });
+  const response = await fetch(`${AUTH_SERVER_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, email, password }),
+  });
 
-    const data = await response.json();
-    if (!response.ok) {
-        throw new Error(data.error || 'Registration failed');
-    }
-    return data;
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || "Registration failed");
+  }
+  return data;
 }
 
 export async function initiateLogin() {
-    const codeVerifier = generateRandomString(64);
-    const codeChallenge = await generateCodeChallenge(codeVerifier);
-    const state = generateRandomString(32);
+  const codeVerifier = generateRandomString(64);
+  const codeChallenge = await generateCodeChallenge(codeVerifier);
+  const state = generateRandomString(32);
 
-    sessionStorage.setItem('code_verifier', codeVerifier);
-    sessionStorage.setItem('oauth_state', state);
+  sessionStorage.setItem("code_verifier", codeVerifier);
+  sessionStorage.setItem("oauth_state", state);
 
-    const authUrl = new URL(`${AUTH_SERVER_URL}/oauth2/authorize`);
-    authUrl.searchParams.append('response_type', 'code');
-    authUrl.searchParams.append('client_id', CLIENT_ID);
-    authUrl.searchParams.append('redirect_uri', REDIRECT_URI);
-    authUrl.searchParams.append('scope', SCOPE);
-    authUrl.searchParams.append('state', state);
-    authUrl.searchParams.append('code_challenge', codeChallenge);
-    authUrl.searchParams.append('code_challenge_method', 'S256');
+  const authUrl = new URL(`${AUTH_SERVER_URL}/oauth2/authorize`);
+  authUrl.searchParams.append("response_type", "code");
+  authUrl.searchParams.append("client_id", CLIENT_ID);
+  authUrl.searchParams.append("redirect_uri", REDIRECT_URI);
+  authUrl.searchParams.append("scope", SCOPE);
+  authUrl.searchParams.append("state", state);
+  authUrl.searchParams.append("code_challenge", codeChallenge);
+  authUrl.searchParams.append("code_challenge_method", "S256");
 
-    window.location.href = authUrl.toString();
+  window.location.href = authUrl.toString();
 }
 
 export async function handleCallback(code, returnedState) {
-    const savedState = sessionStorage.getItem('oauth_state');
-    const codeVerifier = sessionStorage.getItem('code_verifier');
+  const savedState = sessionStorage.getItem("oauth_state");
+  const codeVerifier = sessionStorage.getItem("code_verifier");
 
-    if (!returnedState || returnedState !== savedState) {
-        throw new Error('CSRF State verification failed!');
-    }
+  if (!returnedState || returnedState !== savedState) {
+    throw new Error("CSRF State verification failed!");
+  }
 
-    const payload = new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: CLIENT_ID,
-        code: code,
-        redirect_uri: REDIRECT_URI,
-        code_verifier: codeVerifier
-    });
+  const payload = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: CLIENT_ID,
+    code: code,
+    redirect_uri: REDIRECT_URI,
+    code_verifier: codeVerifier,
+  });
 
-    const response = await fetch(`${AUTH_SERVER_URL}/oauth2/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: payload
-    });
+  const response = await fetch(`${AUTH_SERVER_URL}/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: payload,
+  });
 
-    if (!response.ok) {
-        throw new Error('Token exchange failed');
-    }
+  if (!response.ok) {
+    throw new Error("Token exchange failed");
+  }
 
-    const data = await response.json();
-    sessionStorage.removeItem('code_verifier');
-    sessionStorage.removeItem('oauth_state');
-    return data.access_token;
+  const data = await response.json();
+  sessionStorage.removeItem("code_verifier");
+  sessionStorage.removeItem("oauth_state");
+  return data.access_token;
 }
 
 export function parseJwt(token) {
-    try {
-        const base64Url = token.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-        }).join(''));
-        return JSON.parse(jsonPayload);
-    } catch (e) {
-        return null;
-    }
+  try {
+    const base64Url = token.split(".")[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map(function (c) {
+          return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+        })
+        .join(""),
+    );
+    return JSON.parse(jsonPayload);
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function fetchUserNotes(accessToken) {
-    const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
-        headers: {
-            'Authorization': `Bearer ${accessToken}`
-        }
-    });
+  const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
 
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`);
-    }
-    return await response.json();
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  }
+  return await response.json();
 }
 
 export async function createNote(accessToken, title, content) {
-    const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ title, content })
-    });
-    if (!response.ok) {
-        throw new Error(`Creation failed with HTTP ${response.status}`);
-    }
-    return await response.json();
+  const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ title, content }),
+  });
+  if (!response.ok) {
+    throw new Error(`Creation failed with HTTP ${response.status}`);
+  }
+  return await response.json();
 }
 
 export async function updateNote(accessToken, noteId, title, content) {
-    const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
-        method: 'PUT',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ title, content })
-    });
-    if (!response.ok) {
-        throw new Error(`Update failed with HTTP ${response.status}`);
-    }
-    return await response.json();
+  const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ title, content }),
+  });
+  if (!response.ok) {
+    throw new Error(`Update failed with HTTP ${response.status}`);
+  }
+  return await response.json();
 }
 
 export async function deleteNote(accessToken, noteId) {
-    const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
-        method: 'DELETE',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`
-        }
-    });
-    if (!response.ok) {
-        throw new Error(`Deletion failed with HTTP ${response.status}`);
-    }
+  const response = await fetch(`${RESOURCE_SERVER_URL}/api/notes/${noteId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Deletion failed with HTTP ${response.status}`);
+  }
 }
 
 export function logout() {
-    sessionStorage.clear();
-    // Redirect to Spring Authorization Server logout to destroy JSESSIONID SSO session
-    window.location.href = `${AUTH_SERVER_URL}/logout`;
+  sessionStorage.clear();
+  // redirect to Spring Authorization Server logout to destroy JSESSIONID SSO session
+  window.location.href = `${AUTH_SERVER_URL}/logout`;
 }

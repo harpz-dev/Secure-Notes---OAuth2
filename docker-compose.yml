@@ -11,7 +11,8 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./db/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+      - ./db/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh
+      - ./db/oauth2-schema.sql:/docker-entrypoint-initdb.d/02-oauth2-schema.sql:ro
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -30,6 +31,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgrespassword
+      AUTH_KEY_DIR: /app/keys
+    volumes:
+      - auth_keys:/app/keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,3 +70,4 @@ services:
 
 volumes:
   pgdata:
+  auth_keys:

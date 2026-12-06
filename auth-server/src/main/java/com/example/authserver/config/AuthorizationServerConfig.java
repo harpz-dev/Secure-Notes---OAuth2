@@ -30,10 +30,19 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.HexFormat;
+import java.util.Set;
 import java.util.UUID;
 
 // config code for OAuth is based on spring docs: https://docs.spring.io/spring-security/reference/servlet/oauth2/authorization-server/getting-started.html
@@ -83,26 +92,67 @@ public class AuthorizationServerConfig {
     }
 
     @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        KeyPair keyPair = generateRsaKey();
+    public JWKSource<SecurityContext> jwkSource() throws Exception {
+        KeyPair keyPair = loadOrGenerateRsaKey();
+
         RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
         RSAPrivateKey privateKey = (RSAPrivateKey) keyPair.getPrivate();
+
+        // Use a stable key ID based on the public key.
+        byte[] hash = MessageDigest.getInstance("SHA-256")
+                .digest(publicKey.getEncoded());
+
+        String keyId = HexFormat.of().formatHex(hash, 0, 8);
+
         RSAKey rsaKey = new RSAKey.Builder(publicKey)
                 .privateKey(privateKey)
-                .keyID(UUID.randomUUID().toString())
+                .keyID(keyId)
                 .build();
+
         JWKSet jwkSet = new JWKSet(rsaKey);
+
         return (jwkSelector, securityContext) -> jwkSelector.select(jwkSet);
     }
 
-    private static KeyPair generateRsaKey() {
-        try {
-            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-            keyPairGenerator.initialize(2048);
-            return keyPairGenerator.generateKeyPair();
-        } catch (Exception ex) {
-            throw new IllegalStateException(ex);
+    private KeyPair loadOrGenerateRsaKey() throws Exception {
+        String keyDirectory = System.getenv().getOrDefault("AUTH_KEY_DIR", "./keys");
+
+        Path directory = Path.of(keyDirectory);
+        Path privateKeyFile = directory.resolve("jwt-private.der");
+        Path publicKeyFile = directory.resolve("jwt-public.der");
+
+        // load existing keys if they are already available.
+        if (Files.exists(privateKeyFile) && Files.exists(publicKeyFile)) {
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+
+            RSAPrivateKey privateKey = (RSAPrivateKey) keyFactory.generatePrivate(
+                    new PKCS8EncodedKeySpec(Files.readAllBytes(privateKeyFile)));
+
+            RSAPublicKey publicKey = (RSAPublicKey) keyFactory.generatePublic(
+                    new X509EncodedKeySpec(Files.readAllBytes(publicKeyFile)));
+
+            return new KeyPair(publicKey, privateKey);
         }
+
+        // save a new key pair on the first startup.
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+        kpg.initialize(2048);
+
+        KeyPair keyPair = kpg.generateKeyPair();
+
+        Files.createDirectories(directory);
+        Files.write(privateKeyFile, keyPair.getPrivate().getEncoded());
+        Files.write(publicKeyFile, keyPair.getPublic().getEncoded());
+
+        // restrict access to the private key where POSIX permissions are supported.
+        try {
+            Files.setPosixFilePermissions(privateKeyFile, Set.of(
+                    PosixFilePermission.OWNER_READ,
+                    PosixFilePermission.OWNER_WRITE));
+        } catch (UnsupportedOperationException e) {
+        }
+
+        return keyPair;
     }
 
     @Bean
