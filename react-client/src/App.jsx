@@ -3,6 +3,7 @@ import {
   handleCallback,
   parseJwt,
   fetchUserNotes,
+  initiateLogin,
   logout,
 } from "./authService";
 import { fetchEncryptionKey } from "./cryptoService";
@@ -11,6 +12,7 @@ import AuthForms from "./components/AuthForms";
 import TokenInspector from "./components/TokenInspector";
 import NoteForm from "./components/NoteForm";
 import NoteList from "./components/NoteList";
+import PermissionsPanel from "./components/PermissionsPanel";
 import "./App.css";
 
 export default function App() {
@@ -48,8 +50,8 @@ export default function App() {
           setToken(accessToken);
           setDecodedToken(parseJwt(accessToken));
 
-          // The authorization code has been exchanged, so remove it
-          // from the URL before attempting key retrieval.
+          // authorization code has been exchanged, remove it
+          // from the URL before attempting key retrieval
           window.history.replaceState({}, document.title, "/");
 
           await retrieveEncryptionKey(accessToken);
@@ -69,6 +71,23 @@ export default function App() {
   useEffect(() => {
     if (token && encryptionKey) loadNotes();
   }, [token, encryptionKey]);
+
+  const handlePermissionsChanged = async (scopes) => {
+    setToken(null);
+    setDecodedToken(null);
+    setEncryptionKey(null);
+    setKeyLoading(false);
+    setKeyError(null);
+    setNotes([]);
+    setError(null);
+    setSuccessMsg("Permissions updated. Redirecting to authorization...");
+
+    try {
+      await initiateLogin(scopes);
+    } catch (err) {
+      setError("Login Error: " + err.message);
+    }
+  };
 
   const handleLogout = () => {
     setToken(null);
@@ -96,41 +115,52 @@ export default function App() {
 
       {!token ? (
         <AuthForms onError={setError} onSuccess={setSuccessMsg} />
-      ) : !encryptionKey ? (
-        <div>
-          {keyLoading ? (
-            <p>Loading encryption key...</p>
-          ) : keyError ? (
-            <div className="alert alert-error">
-              <strong>Error:</strong> {keyError}
-              <br />
-              <button
-                className="btn btn-primary"
-                onClick={() => retrieveEncryptionKey(token)}
-              >
-                Retry
-              </button>
-            </div>
-          ) : (
-            <p>Waiting for encryption key...</p>
-          )}
-        </div>
       ) : (
         <div>
           <TokenInspector decodedToken={decodedToken} onLogout={handleLogout} />
-          <NoteForm
-            token={token}
-            encryptionKey={encryptionKey}
-            onNoteCreated={loadNotes}
+
+          <PermissionsPanel
+            onPermissionsChanged={handlePermissionsChanged}
             onError={setError}
+            onSuccess={setSuccessMsg}
           />
-          <NoteList
-            notes={notes}
-            token={token}
-            encryptionKey={encryptionKey}
-            onNotesUpdated={loadNotes}
-            onError={setError}
-          />
+
+          {!encryptionKey ? (
+            <div>
+              {keyLoading ? (
+                <p>Loading encryption key...</p>
+              ) : keyError ? (
+                <div className="alert alert-error">
+                  <strong>Error:</strong> {keyError}
+                  <br />
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => retrieveEncryptionKey(token)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <p>Waiting for encryption key...</p>
+              )}
+            </div>
+          ) : (
+            <>
+              <NoteForm
+                token={token}
+                encryptionKey={encryptionKey}
+                onNoteCreated={loadNotes}
+                onError={setError}
+              />
+              <NoteList
+                notes={notes}
+                token={token}
+                encryptionKey={encryptionKey}
+                onNotesUpdated={loadNotes}
+                onError={setError}
+              />
+            </>
+          )}
         </div>
       )}
     </div>

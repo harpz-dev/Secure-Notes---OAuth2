@@ -5,7 +5,14 @@ const AUTH_SERVER_URL = "http://localhost:9000";
 const RESOURCE_SERVER_URL = "http://localhost:8080";
 const CLIENT_ID = "secure-notes-client";
 const REDIRECT_URI = "http://localhost:5173/callback";
-const SCOPE = "openid notes.read notes.write notes.delete notes.key";
+const DEFAULT_SCOPES = [
+  "notes.read",
+  "notes.write",
+  "notes.delete",
+  "notes.key",
+];
+
+const AUTHORIZED_APPLICATIONS_URL = `${AUTH_SERVER_URL}/api/authorized-applications/secure-notes`;
 
 export async function registerUser(username, email, password) {
   const response = await fetch(`${AUTH_SERVER_URL}/api/auth/register`, {
@@ -21,7 +28,7 @@ export async function registerUser(username, email, password) {
   return data;
 }
 
-export async function initiateLogin() {
+export async function initiateLogin(scopes = DEFAULT_SCOPES) {
   const codeVerifier = generateRandomString(64);
   const codeChallenge = await generateCodeChallenge(codeVerifier);
   const state = generateRandomString(32);
@@ -33,7 +40,7 @@ export async function initiateLogin() {
   authUrl.searchParams.append("response_type", "code");
   authUrl.searchParams.append("client_id", CLIENT_ID);
   authUrl.searchParams.append("redirect_uri", REDIRECT_URI);
-  authUrl.searchParams.append("scope", SCOPE);
+  authUrl.searchParams.append("scope", ["openid", ...scopes].join(" "));
   authUrl.searchParams.append("state", state);
   authUrl.searchParams.append("code_challenge", codeChallenge);
   authUrl.searchParams.append("code_challenge_method", "S256");
@@ -174,8 +181,88 @@ export async function deleteNote(accessToken, noteId) {
   }
 }
 
+// read the CSRF token from Spring Security.
+function getCsrfTokenFromCookie() {
+  const cookie = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith("XSRF-TOKEN="));
+
+  return cookie
+    ? decodeURIComponent(cookie.substring("XSRF-TOKEN=".length))
+    : null;
+}
+
+// retrieve the current permissions granted to Secure Notes.
+export async function getAuthorizedScopes() {
+  const response = await fetch(AUTHORIZED_APPLICATIONS_URL, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not retrieve permissions (HTTP ${response.status})`);
+  }
+
+  return await response.json();
+}
+
+// update perms for Secure Notes
+export async function updateAuthorizedScopes(scopes) {
+  // GET request initializes the CSRF cookie (if doesnt exist yet)
+  await getAuthorizedScopes();
+
+  const csrfToken = getCsrfTokenFromCookie();
+
+  if (!csrfToken) {
+    throw new Error(
+      "Could not obtain the CSRF token. Please refresh and try again.",
+    );
+  }
+
+  const response = await fetch(AUTHORIZED_APPLICATIONS_URL, {
+    method: "PUT",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-XSRF-TOKEN": csrfToken,
+    },
+    body: JSON.stringify({ scopes }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not update permissions (HTTP ${response.status})`);
+  }
+
+  return await response.json();
+}
+
+// Revoke Secure Notes' authorization.
+export async function revokeAuthorizedApplication() {
+  await getAuthorizedScopes();
+
+  const csrfToken = getCsrfTokenFromCookie();
+
+  if (!csrfToken) {
+    throw new Error(
+      "Could not obtain the CSRF token. Please refresh and try again.",
+    );
+  }
+
+  const response = await fetch(AUTHORIZED_APPLICATIONS_URL, {
+    method: "DELETE",
+    credentials: "include",
+    headers: {
+      "X-XSRF-TOKEN": csrfToken,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not revoke authorization (HTTP ${response.status})`);
+  }
+}
+
 export function logout() {
   sessionStorage.clear();
-  // redirect to Spring Authorization Server logout to destroy JSESSIONID SSO session
+  // redirect to Spring Authorization Server logout to destroy JSESSIONID SSO session.
   window.location.href = `${AUTH_SERVER_URL}/logout`;
 }
