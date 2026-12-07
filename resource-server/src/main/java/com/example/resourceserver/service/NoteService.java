@@ -18,43 +18,35 @@ public class NoteService {
     }
 
     public List<Note> getNotesForUser(String userId) {
-        List<Note> notes = noteRepository.findByOwnerId(userId);
-        
-        // provision default note if new user has no notes yet
-        if (notes.isEmpty()) {
-            Note welcomeNote = new Note(
-                "Welcome to Secure Notes!",
-                "Your workspace was automatically initialized for owner ID: " + userId + ". " +
-                "This note confirms successful OAuth 2.0 PKCE authentication and JWT 'sub' claim validation.",
-                userId
-            );
-            Note saved = noteRepository.save(welcomeNote);
-            return List.of(saved);
-        }
-        return notes;
+        return noteRepository.findByOwnerId(userId);
     }
 
     public Note getNoteByIdForUser(Long noteId, String currentUserId) {
         Note note = noteRepository.findById(noteId)
                 .orElseThrow(() -> new IllegalArgumentException("Note not found"));
 
-        // verify token sub matches note owner
+        // Verify the authenticated user owns this note.
         if (!note.getOwnerId().equals(currentUserId)) {
             throw new AccessDeniedException("Access denied: You do not own this note.");
         }
+
         return note;
     }
 
-    public Note createNote(String title, String content, String currentUserId) {
-        Note note = new Note(title, content, currentUserId);
+    public Note createNote(String encryptedData, String iv, String currentUserId) {
+        Note note = new Note(encryptedData, iv, currentUserId);
         return noteRepository.save(note);
     }
 
-    public Note updateNoteForUser(Long noteId, String title, String content, String currentUserId) {
+    public Note updateNoteForUser(
+            Long noteId, String encryptedData, String iv, String currentUserId) {
+
         Note note = getNoteByIdForUser(noteId, currentUserId);
-        note.setTitle(title);
-        note.setContent(content);
+
+        note.setEncryptedData(encryptedData);
+        note.setIv(iv);
         note.setUpdatedAt(LocalDateTime.now());
+
         return noteRepository.save(note);
     }
 
