@@ -435,3 +435,88 @@ textarea.form-control {
     flex-direction: column;
   }
 }
+
+.security-sections {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.security-sections details {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+}
+
+.security-sections summary {
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.security-details-content {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.security-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.security-detail-row span {
+  color: var(--muted);
+}
+
+.security-detail-row strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.security-permission {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.security-permission p,
+.security-note,
+.architecture-item p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.security-permission > span {
+  color: #278052;
+  white-space: nowrap;
+}
+
+.architecture-item {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.architecture-item:last-child,
+.security-permission:last-child {
+  border-bottom: 0;
+}
+
+.security-note {
+  margin-top: 10px;
+}
+
+.security-sections .json-preview {
+  margin-bottom: 0;
+}
