@@ -1,73 +1,170 @@
-# Secure Notes Application — OAuth 2.0 PKCE Architecture & Setup Guide
+# Secure Notes Application
 
-This repository contains a decoupled, enterprise-grade architecture for a **Secure Notes Application** implementing **OAuth 2.0 Authorization Code Grant with PKCE (Proof Key for Code Exchange)**.
+## Project Description
 
----
+Secure Notes is a web application built to demonstrate OAuth 2.0 authentication and authorization using the Authorization Code flow with PKCE (Proof Key for Code Exchange).
+
+The application has three main components:
+
+- **React Client:** The frontend where users register, log in, manage permissions, and create and manage their notes.
+- **Authorization Server:** A Spring Authorization Server that authenticates users, handles OAuth consent, manages encryption keys, and issues access tokens.
+- **Resource Server:** A Spring Boot REST API that protects the notes endpoints, checks user permissions, and stores encrypted notes.
+
+The main goal is to demonstrate how OAuth 2.0 can be used to separate authentication from resource access. It also includes client-side encryption so that the Resource Server stores encrypted note content instead of plaintext.
 
 ## Architecture Overview
 
-The system strictly decouples **Authentication** (Authorization Server) from **Resource Access** (Resource Server) across four OAuth 2.0 roles:
+The application uses the following OAuth 2.0 roles:
+
+1. **Resource Owner (User):** The person who owns the notes and grants the client permission to access them.
+2. **Client (React SPA):** Runs at `http://localhost:5173`. It is a public OAuth client, so it does not use a client secret. It uses PKCE when requesting access tokens.
+3. **Authorization Server:** Runs at `http://localhost:9000`. It handles user authentication, consent, token issuance, and encryption-key management.
+4. **Resource Server:** Runs at `http://localhost:8080`. It provides the notes API and validates access tokens before allowing requests.
 
 ![Architecture UML Diagram](diagrams/architecture-uml.png)
 
-### The 4 OAuth 2.0 Roles
+The application uses PostgreSQL for persistent data storage. User and authorization-related data are handled by the Authorization Server, while note data is managed by the Resource Server.
 
-1. **Resource Owner (User)**: The end user (`alice`, `bob`) who owns private notes in `notes_db` and grants permission to the client.
-2. **OAuth 2.0 Public Client (React SPA)**: Runs on `http://localhost:5173`. Uses in-memory token storage and PKCE (S256 challenge/verifier) to safely request tokens without exposing a client secret.
-3. **Authorization Server (Spring Authorization Server)**: Runs on `http://localhost:9000`. Authenticates users against `auth_db` using BCrypt password hashing, obtains consent, and issues signed **RS256 JWT Access Tokens**. Publishes public keys at `/oauth2/jwks`.
-4. **Resource Server (Spring Boot REST API)**: Runs on `http://localhost:8080`. Serves notes from `notes_db`. Performs **local JWT signature verification** via JWKS, enforces scope permissions (`notes.read`, `notes.write`), and validates resource ownership (`sub == owner_id`).
+## OAuth 2.0 Authorization Flow
 
----
+The application uses the OAuth 2.0 Authorization Code flow with PKCE and the S256 challenge method.
 
-## OAuth 2.0 PKCE Sequence Flow
+<img width="2048" height="1532" alt="OAuth 2.0 Sequence Diagram" src="https://github.com/user-attachments/assets/3054ccd5-0d2a-432c-bb0f-e1ce1c697623" />
 
-The diagram below illustrates the 12-step authentication, authorization, token exchange, and protected API call sequence:
+### Step-by-Step Flow
 
-<img width="2048" height="1532" alt="image" src="https://github.com/user-attachments/assets/3054ccd5-0d2a-432c-bb0f-e1ce1c697623" />
+1. **Login:** The user clicks the login button in the React application.
+2. **PKCE Generation:** The client generates a random code verifier and hashes it using SHA-256 to produce the code challenge.
+3. **Authorization Request:** The browser is redirected to the Authorization Server's `/oauth2/authorize` endpoint. The request includes the client ID, requested scopes, redirect URI, and PKCE challenge.
+4. **User Authentication:** The Authorization Server presents its login page and verifies the user's credentials. Passwords are stored as BCrypt hashes.
+5. **User Consent:** The Authorization Server asks the user to approve the requested permissions.
+6. **Authorization Code:** After approval, the Authorization Server redirects the browser back to the React application with an authorization code.
+7. **Token Exchange:** The client sends the authorization code and original code verifier to the token endpoint.
+8. **Token Issuance:** The Authorization Server verifies the PKCE challenge. If it matches, the server issues a signed JWT access token.
+9. **Protected API Request:** The React application sends requests to the Resource Server with the access token in the `Authorization: Bearer` header.
+10. **Token Validation:** The Resource Server validates the JWT signature and standard token properties using the Authorization Server's public signing keys.
+11. **Authorization Checks:** The Resource Server checks the token scopes and verifies that the requested notes belong to the authenticated user.
+12. **Response:** If the checks pass, the Resource Server returns the requested data.
 
+## Scopes and Access Control
 
-### Step-by-Step Flow Breakdown
+The application uses OAuth scopes to control what the client is allowed to do.
 
-1. **User Initiates Login**: User clicks **Launch OAuth Login** in React SPA (`http://localhost:5173`).
-2. **PKCE Challenge Generation**: React generates a 128-byte `code_verifier`, hashes it with SHA-256 (`code_challenge`), and redirects the browser to `GET http://localhost:9000/oauth2/authorize?response_type=code&client_id=secure-notes-client&code_challenge=...&code_challenge_method=S256&scope=notes.read%20notes.write`.
-3. **Authentication**: Spring Authorization Server presents the `/login` form. The user submits credentials (`alice` / `password123`), which are checked against BCrypt hashes stored in `auth_db`.
-4. **User Consent**: The Authorization Server presents the consent page requesting `notes.read`, `notes.write` and `notes.delete` permissions.
-5. **Authorization Code Issued**: Upon user approval, the Authorization Server redirects the browser to `http://localhost:5173/callback?code=AUTHORIZATION_CODE`.
-6. **Token Exchange (PKCE Verification)**: React sends a background `POST http://localhost:9000/oauth2/token` carrying the `code` and the original `code_verifier`.
-7. **JWT Issuance**: The Authorization Server verifies `BASE64URL(SHA256(code_verifier)) == code_challenge`. If valid, it returns an **RS256 JWT Access Token**.
-8. **Protected API Call**: React requests `GET http://localhost:8080/api/notes` with the header `Authorization: Bearer <JWT>`.
-9. **Local Signature Check**: The Resource Server verifies the JWT signature using public keys fetched from `http://localhost:9000/oauth2/jwks` (no database calls to `auth_db`).
-10. **Scope & Ownership Authorization**:
-    - **Scope Check**: Verifies the token contains `notes.read`.
-    - **Ownership Check**: Compares the token's `sub` claim (`alice-123`) against the note's `owner_id` (`alice-123`).
-11. **Response**: The Resource Server returns the user's isolated notes in JSON.
+| Scope | Permission |
+|---|---|
+| `notes.read` | View notes |
+| `notes.write` | Create and update notes |
+| `notes.delete` | Delete notes |
+| `notes.key` | Retrieve the user's encryption key |
 
----
+These permissions are checked by the Resource Server before the corresponding operations are allowed. The application also uses method-level security checks on the notes API.
 
-## Security Summary
+The user can manage the permissions granted to the client through the application. For example, removing `notes.key` prevents the client from retrieving the encryption key through the protected key endpoint.
 
-- **Public Client Protection (PKCE)**: Eliminates the need for embedded client secrets in browser JavaScript and thwarts authorization code interception attacks.
-- **Database Isolation**: `auth_db` (users, passwords) and `notes_db` (resources, notes) are completely separated.
-- **BCrypt Hashing**: Password hashes are salted using 10 log rounds (`$2a$10$...`) with custom salt protection per user.
-- **Dual-Layer Access Control**:
-  - **Scope-based**: Checks _what operations_ the client is granted (`notes.read`, `notes.write`, `notes.delete`).
-  - **Resource Ownership**: Checks _which specific records_ the user owns (`sub == owner_id`).
+Scopes control which operations the client can perform. They do not replace ownership checks: a user must still own a note before accessing or modifying it.
 
----
+## Client-Side Note Encryption
 
-## Quickstart Commands
+The application uses the browser's Web Crypto API to encrypt and decrypt note content.
+
+- **Algorithm:** AES-GCM
+- **Key size:** 256 bits
+- **IV size:** 12 bytes (96 bits)
+- **Key generation:** A random key is generated for each user and stored by the Authorization Server.
+- **Encryption and decryption:** Performed in the React client.
+
+When a user creates or updates a note, the client encrypts its content before sending it to the Resource Server. The server stores the ciphertext and initialization vector rather than the plaintext.
+
+When notes are retrieved, the client uses the encryption key to decrypt them locally.
+
+The encryption key is retrieved from the Authorization Server through a protected endpoint that requires the `notes.key` scope.
+
+This design means the Resource Server does not need access to the plaintext or encryption key to store and return notes. However, the Authorization Server does store the key, so it remains a trusted component and could access note contents. This is not end-to-end encryption against the Authorization Server.
+
+## Security Mechanisms
+
+The application includes the following security mechanisms:
+
+### OAuth 2.0 and PKCE
+- Uses the Authorization Code flow with PKCE for the React public client.
+- Uses the S256 challenge method to protect the authorization code exchange.
+- Avoids storing a client secret in browser code.
+- Uses OAuth consent to let users approve the requested permissions.
+
+### Authentication and Password Protection
+- User authentication is handled by the Authorization Server.
+- Passwords are hashed using BCrypt before being stored.
+- The React client redirects users to the Authorization Server for normal OAuth login rather than handling their login credentials itself.
+
+### JWT Access Tokens
+- The Authorization Server issues signed JWT access tokens.
+- The Resource Server validates token signatures using the Authorization Server's public keys.
+- Token issuer and expiration are checked as part of JWT validation.
+- The token subject identifies the authenticated user.
+- The token scopes are used to determine the client's permissions.
+
+### Scope-Based Authorization
+- Separate scopes are used for reading, writing, deleting notes, and retrieving encryption keys.
+- The Resource Server checks scopes at the endpoint and method levels.
+- Requests without the required permission are rejected.
+
+### Resource Ownership
+- The user ID in the token is used to identify the current user.
+- Notes are associated with their owner's user ID.
+- The Resource Server checks ownership before allowing access to an individual note.
+- This prevents one user from accessing or modifying another user's notes, even if they have the required scope.
+
+### Client-Side Encryption
+- Notes are encrypted in the browser using AES-256-GCM.
+- A separate encryption key is maintained for each user.
+- The Resource Server stores ciphertext and the IV, not plaintext.
+- AES-GCM also provides authentication of the encrypted data, so modified ciphertext cannot be successfully decrypted.
+
+### API and Session Protection
+- The Resource Server requires bearer-token authentication for protected API requests.
+- CORS is configured to allow requests from the React application.
+- OAuth login and consent are handled by the Authorization Server.
+- The React client keeps its access token in application memory rather than persistent browser storage.
+
+## Running the Application
+
+The application uses Docker Compose to start the backend services and PostgreSQL. The React client runs separately.
+
+### 1. Start the backend services
+
+From the project root, run:
 
 ```bash
-# 1. Reset persistent PostgreSQL database volumes
-docker-compose down -v
-
-# 2. Build and launch all 4 microservices
 docker-compose up --build
 ```
 
-### Pre-seeded Accounts (Default Testing)
+To remove the containers and persistent database volumes before starting again, use:
 
-These were computed using bcrypt 10 rounds with predetermined salts using seed_generator.py in helper-scripts.
+```bash
+docker-compose down -v
+docker-compose up --build
+```
 
-- **Alice**: `alice` / `password123` _(Notes: Alice Cryptanalysis Note, Alice Project Goals)_
-- **Bob**: `bob` / `password123` _(Notes: Bob Secret Research)_
+**Note:** Removing the volumes deletes the persisted database data, including registered users, encryption keys, and notes.
+
+### 2. Start the React client
+
+Open a separate terminal and navigate to the React client directory:
+
+```bash
+cd react-client
+npm install
+npm run dev
+```
+
+The application should then be available at:
+
+`http://localhost:5173`
+
+## Security Limitations
+
+This project is a local demonstration of OAuth 2.0 and application-level security so there are a few limitations:
+- The application uses HTTP on localhost. A real deployment would use HTTPS to protect credentials, authorization codes, tokens, and encryption keys in transit.
+- The Authorization Server stores each user's encryption key. This means encryption protects note contents from the Resource Server, but not from the Authorization Server (which is assumed to be trusted). In a different architecture, this key management function could be handled by a separate trusted Key Distribution Center (KDC).
+- The Resource Server validates JWTs locally. Removing a permission or changing consent does not automatically invalidate an access token that has already been issued. Existing tokens can remain valid until they expire.
+- The security of client-side encryption ultimately depends on the security of the browser and the React application. A compromised/malicious client could leak plaintext and encryption keys to an attacker while the application is running.
