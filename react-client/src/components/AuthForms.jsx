@@ -25,41 +25,38 @@ export default function AuthForms({ onError, onSuccess }) {
   };
 
   return (
-    <div className="card">
+    <div className="card auth-card">
       <div className="tab-group">
         <button
           className={`tab-btn ${mode === "login" ? "active" : ""}`}
           onClick={() => setMode("login")}
         >
-          Log In (OAuth 2.0 PKCE)
+          Log In
         </button>
         <button
           className={`tab-btn ${mode === "register" ? "active" : ""}`}
           onClick={() => setMode("register")}
         >
-          Register Account
+          Create Account
         </button>
       </div>
 
       {mode === "login" ? (
         <div style={{ textAlign: "center", padding: "16px 0" }}>
-          <p
-            style={{ color: "#475569", marginBottom: "20px", fontSize: "14px" }}
-          >
-            Authenticates via Spring Authorization Server (Port 9000) using
-            PKCE.
+          <p className="login-description">
+            Sign in through the authorization server to access your notes.
           </p>
           <button className="btn btn-primary" onClick={() => initiateLogin()}>
-            Launch OAuth Login
+            Continue to Login
           </button>
-          <p style={{ fontSize: "12px", color: "#64748b", marginTop: "16px" }}>
-            Default test users: <code>alice</code> / <code>password123</code> or{" "}
-            <code>bob</code> / <code>password123</code>
+          <p className="test-users">
+            Test users: <code>alice</code> or <code>bob</code> · Password:{" "}
+            <code>password123</code>
           </p>
         </div>
       ) : (
         <form onSubmit={handleRegister}>
-          <h3 style={{ marginTop: 0, fontSize: "16px" }}>Register New User</h3>
+          <h3 className="form-heading">Create Account</h3>
           <div className="form-group">
             <label>Username</label>
             <input
@@ -81,7 +78,7 @@ export default function AuthForms({ onError, onSuccess }) {
               placeholder="charlie@example.com"
             />
           </div>
-          <div className="form-group" style={{ marginBottom: "20px" }}>
+          <div className="form-group">
             <label>Password</label>
             <input
               type="password"
@@ -92,7 +89,7 @@ export default function AuthForms({ onError, onSuccess }) {
               required
             />
           </div>
-          <button type="submit" className="btn btn-success">
+          <button type="submit" className="btn btn-primary">
             Create Account
           </button>
         </form>

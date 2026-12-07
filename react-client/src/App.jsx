@@ -25,6 +25,13 @@ export default function App() {
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [showPermissions, setShowPermissions] = useState(false);
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem("secure-notes-theme") === "dark",
+  );
+
+  useEffect(() => {
+    localStorage.setItem("secure-notes-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
 
   const retrieveEncryptionKey = async (accessToken) => {
     setKeyLoading(true);
@@ -109,76 +116,92 @@ export default function App() {
   };
 
   return (
-    <div className="app-container">
-      <Navbar />
+    <div className={`theme-app ${darkMode ? "dark-mode" : ""}`}>
+      <div className="app-container">
+        <Navbar
+          darkMode={darkMode}
+          onToggleTheme={() => setDarkMode((current) => !current)}
+        />
 
-      {error && (
-        <div className="alert alert-error">
-          <strong>Error:</strong> {error}
-        </div>
-      )}
-
-      {successMsg && <div className="alert alert-success">{successMsg}</div>}
-
-      {!token ? (
-        <AuthForms onError={setError} onSuccess={setSuccessMsg} />
-      ) : (
-        <div>
-          <TokenInspector decodedToken={decodedToken} onLogout={handleLogout} />
-
-          <div style={{ marginBottom: "20px" }}>
-            <button
-              className="btn btn-secondary"
-              onClick={() => setShowPermissions((current) => !current)}
-            >
-              {showPermissions ? "Hide Permissions" : "Manage Permissions"}
-            </button>
+        {error && (
+          <div className="alert alert-error">
+            <strong>Error:</strong> {error}
           </div>
+        )}
 
-          {showPermissions && (
-            <PermissionsPanel
-              onPermissionsChanged={handlePermissionsChanged}
-              onError={setError}
-              onSuccess={setSuccessMsg}
-            />
-          )}
+        {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
-          {keyLoading && <p>Loading encryption key...</p>}
+        {!token ? (
+          <main className="auth-layout">
+            <AuthForms onError={setError} onSuccess={setSuccessMsg} />
+          </main>
+        ) : (
+          <main className="dashboard">
+            <div className="page-heading">
+              <h2>My Notes</h2>
+              <p>Signed in as {decodedToken?.sub || "user"}</p>
+            </div>
+            <TokenInspector decodedToken={decodedToken} onLogout={handleLogout} />
 
-          {keyError && (
-            <div className="alert alert-error">
-              <strong>Encryption unavailable:</strong> {keyError}
-              <p>
-                Your notes can still be retrieved, but they will be displayed in
-                encrypted form.
-              </p>
+            <div className="dashboard-toolbar">
+              <h3>Permissions</h3>
               <button
-                className="btn btn-primary"
-                onClick={() => retrieveEncryptionKey(token)}
+                className="btn btn-secondary"
+                onClick={() => setShowPermissions((current) => !current)}
               >
-                Retry
+                {showPermissions ? "Hide Permissions" : "Manage Permissions"}
               </button>
             </div>
-          )}
 
-          {encryptionKey && (
-            <NoteForm
+            {showPermissions && (
+              <PermissionsPanel
+                onPermissionsChanged={handlePermissionsChanged}
+                onError={setError}
+                onSuccess={setSuccessMsg}
+              />
+            )}
+
+            {keyLoading && <p className="inline-status">Loading encryption key...</p>}
+
+            {keyError && (
+              <div className="alert alert-warning">
+                <strong>Encryption unavailable:</strong> {keyError}
+                <p>
+                  Your notes can still be retrieved, but they will be displayed in
+                  encrypted form.
+                </p>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => retrieveEncryptionKey(token)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {encryptionKey && (
+              <NoteForm
+                token={token}
+                encryptionKey={encryptionKey}
+                onNoteCreated={loadNotes}
+                onError={setError}
+              />
+            )}
+
+            <NoteList
+              notes={notes}
               token={token}
               encryptionKey={encryptionKey}
-              onNoteCreated={loadNotes}
+              onNotesUpdated={loadNotes}
               onError={setError}
             />
-          )}
-
-          <NoteList
-            notes={notes}
-            token={token}
-            encryptionKey={encryptionKey}
-            onNotesUpdated={loadNotes}
-            onError={setError}
-          />
-        </div>
-      )}
+          </main>
+        )}
+        <footer className="app-footer">
+          <span>Secure Notes</span>
+          <span>OAuth 2.0 · AES-GCM</span>
+        </footer>
+      </div>
     </div>
   );
 }

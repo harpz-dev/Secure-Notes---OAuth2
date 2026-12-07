@@ -52,10 +52,11 @@ export default function NoteList({
   };
 
   return (
-    <div>
-      <h2 style={{ fontSize: "18px", marginBottom: "16px" }}>
-        My Notes ({notes.length})
-      </h2>
+    <div className="notes-section">
+      <h2 className="notes-heading">My Notes ({notes.length})</h2>
+      {notes.length === 0 && (
+        <p className="empty-notes">No notes yet. Add one above to get started.</p>
+      )}
 
       {notes.map((note) => (
         <div key={note.id} className="note-card">
@@ -103,12 +104,12 @@ export default function NoteList({
             <div>
               {encryptionKey ? (
                 <>
-                  <h3>{note.title}</h3>
+                  <h3 className="note-title">{note.title}</h3>
                   <p>{note.content}</p>
                 </>
               ) : (
                 <div>
-                  <h3>Encrypted Note</h3>
+                  <h3 className="note-title">Encrypted Note</h3>
 
                   <p>
                     <strong>Encrypted Data:</strong>
@@ -152,7 +153,7 @@ export default function NoteList({
                   )}
 
                   <button
-                    className="btn-danger-outline"
+                    className="btn btn-danger-outline btn-sm"
                     onClick={() => handleDelete(note.id)}
                   >
                     Delete

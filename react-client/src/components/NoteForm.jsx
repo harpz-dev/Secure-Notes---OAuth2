@@ -24,8 +24,8 @@ export default function NoteForm({
   };
 
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0, fontSize: "16px" }}>Add Note</h3>
+    <div className="card note-form-card">
+      <h3 className="form-heading">Add Note</h3>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <input
