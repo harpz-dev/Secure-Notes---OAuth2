@@ -29,7 +29,7 @@ The application uses PostgreSQL for persistent data storage. User and authorizat
 
 The application uses the OAuth 2.0 Authorization Code flow with PKCE and the S256 challenge method.
 
-<img width="2048" height="1532" alt="OAuth 2.0 Sequence Diagram" src="https://github.com/user-attachments/assets/3054ccd5-0d2a-432c-bb0f-e1ce1c697623" />
+![Sequence Diagram](diagrams/oauth-sequence-diagram.png)
 
 ### Step-by-Step Flow
 
