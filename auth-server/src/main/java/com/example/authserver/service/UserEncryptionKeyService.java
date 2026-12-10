@@ -14,6 +14,8 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+// Referenced: https://dev.to/ibrahimgunduz34/protecting-sensitive-data-using-envelope-encryption-4o3c
+
 @Service
 public class UserEncryptionKeyService {
 
