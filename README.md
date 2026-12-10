@@ -130,6 +130,24 @@ The application includes the following security mechanisms:
 
 The application uses Docker Compose to start the backend services and PostgreSQL. The React client runs separately.
 
+### 0. Environment Configuration
+
+The Authorization Server requires an encryption key (KEK) to protect user AES encryption keys before storing them in the database.
+
+Rename .env.example to .env in the project root (the same directory as docker-compose.yml).
+
+Generate a 256-bit encryption key:
+
+```openssl rand -base64 32```
+
+Open .env and replace the placeholder with the generated key:
+
+```
+APP_CRYPTO_KEK_BASE64=your_generated_key_here
+APP_CRYPTO_KEK_VERSION=v1
+```
+
+
 ### 1. Start the backend services
 
 From the project root, run:
