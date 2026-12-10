@@ -49,7 +49,7 @@ public class ResourceServerSecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder() {
         NimbusJwtDecoder decoder = NimbusJwtDecoder
-                .withJwkSetUri("http://localhost:9000/oauth2/jwks")
+                .withJwkSetUri("http://auth-server:9000/oauth2/jwks")
                 .build();
 
         OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer("http://localhost:9000");

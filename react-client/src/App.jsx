@@ -133,7 +133,7 @@ export default function App() {
 
         {!token ? (
           <main className="auth-layout">
-            <AuthForms onError={setError} onSuccess={setSuccessMsg} />
+            <AuthForms />
           </main>
         ) : (
           <main className="dashboard">
@@ -141,7 +141,10 @@ export default function App() {
               <h2>My Notes</h2>
               <p>Signed in as {decodedToken?.sub || "user"}</p>
             </div>
-            <TokenInspector decodedToken={decodedToken} onLogout={handleLogout} />
+            <TokenInspector
+              decodedToken={decodedToken}
+              onLogout={handleLogout}
+            />
 
             <div className="dashboard-toolbar">
               <h3>Permissions</h3>
@@ -161,14 +164,16 @@ export default function App() {
               />
             )}
 
-            {keyLoading && <p className="inline-status">Loading encryption key...</p>}
+            {keyLoading && (
+              <p className="inline-status">Loading encryption key...</p>
+            )}
 
             {keyError && (
               <div className="alert alert-warning">
                 <strong>Encryption unavailable:</strong> {keyError}
                 <p>
-                  Your notes can still be retrieved, but they will be displayed in
-                  encrypted form.
+                  Your notes can still be retrieved, but they will be displayed
+                  in encrypted form.
                 </p>
                 <button
                   className="btn btn-primary"
