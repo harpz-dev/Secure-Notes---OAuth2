@@ -18,3 +18,8 @@ logging:
   level:
     org.springframework.security: DEBUG
     org.springframework.security.oauth2: DEBUG
+
+app:
+  crypto:
+    kek-base64: ${APP_CRYPTO_KEK_BASE64:}
+    kek-version: ${APP_CRYPTO_KEK_VERSION:v1}

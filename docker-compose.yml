@@ -31,6 +31,8 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgrespassword
       AUTH_KEY_DIR: /app/keys
+      APP_CRYPTO_KEK_BASE64: ${APP_CRYPTO_KEK_BASE64:?APP_CRYPTO_KEK_BASE64 missing}
+      APP_CRYPTO_KEK_VERSION: ${APP_CRYPTO_KEK_VERSION:-v1}
     volumes:
       - auth_keys:/app/keys
     depends_on:
