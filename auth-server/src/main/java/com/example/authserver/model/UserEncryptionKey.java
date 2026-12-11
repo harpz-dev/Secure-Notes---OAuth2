@@ -13,15 +13,25 @@ public class UserEncryptionKey {
     @Column(name = "user_id", nullable = false)
     private String userId;
 
-    @Column(name = "encryption_key", nullable = false, columnDefinition = "bytea")
-    private byte[] encryptionKey;
+    // user AES-256 key wrapped with KEK.
+    @Column(name = "encrypted_key", nullable = false, columnDefinition = "bytea")
+    private byte[] encryptedKey;
+
+    // fresh 96-bit AES-GCM nonce
+    @Column(name = "nonce", nullable = false, columnDefinition = "bytea")
+    private byte[] nonce;
+
+    @Column(name = "key_version", nullable = false, length = 32)
+    private String keyVersion;
 
     public UserEncryptionKey() {
     }
 
-    public UserEncryptionKey(String userId, byte[] encryptionKey) {
+    public UserEncryptionKey(String userId, byte[] encryptedKey, byte[] nonce, String keyVersion) {
         this.userId = userId;
-        this.encryptionKey = encryptionKey;
+        this.encryptedKey = encryptedKey;
+        this.nonce = nonce;
+        this.keyVersion = keyVersion;
     }
 
     public String getUserId() {
@@ -32,11 +42,27 @@ public class UserEncryptionKey {
         this.userId = userId;
     }
 
-    public byte[] getEncryptionKey() {
-        return encryptionKey;
+    public byte[] getEncryptedKey() {
+        return encryptedKey;
     }
 
-    public void setEncryptionKey(byte[] encryptionKey) {
-        this.encryptionKey = encryptionKey;
+    public void setEncryptedKey(byte[] encryptedKey) {
+        this.encryptedKey = encryptedKey;
+    }
+
+    public byte[] getNonce() {
+        return nonce;
+    }
+
+    public void setNonce(byte[] nonce) {
+        this.nonce = nonce;
+    }
+
+    public String getKeyVersion() {
+        return keyVersion;
+    }
+
+    public void setKeyVersion(String keyVersion) {
+        this.keyVersion = keyVersion;
     }
 }
